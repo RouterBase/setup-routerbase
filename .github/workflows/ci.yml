@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: setup
+        uses: ./
+        with:
+          base-url: https://routerbase.com/v1
+          model: google/gemini-2.5-flash
+      - name: Validate outputs
+        run: |
+          test "${{ steps.setup.outputs.base-url }}" = "https://routerbase.com/v1"
+          test "${{ steps.setup.outputs.model }}" = "google/gemini-2.5-flash"
+          test "$OPENAI_BASE_URL" = "https://routerbase.com/v1"
+          test "$ROUTERBASE_BASE_URL" = "https://routerbase.com/v1"
+          test "$ROUTERBASE_MODEL" = "google/gemini-2.5-flash"

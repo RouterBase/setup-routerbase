@@ -1,0 +1,65 @@
+name: Setup RouterBase
+description: Configure RouterBase as an OpenAI-compatible API gateway in GitHub Actions.
+author: RouterBase
+
+branding:
+  icon: zap
+  color: black
+
+inputs:
+  api-key:
+    description: RouterBase API key. Pass this from GitHub Actions secrets.
+    required: false
+  base-url:
+    description: OpenAI-compatible RouterBase base URL.
+    required: false
+    default: https://routerbase.com/v1
+  model:
+    description: Default RouterBase model identifier for downstream steps.
+    required: false
+    default: google/gemini-2.5-flash
+  export-openai-api-key:
+    description: Also export OPENAI_API_KEY from the RouterBase API key.
+    required: false
+    default: "true"
+
+outputs:
+  base-url:
+    description: RouterBase OpenAI-compatible base URL.
+    value: ${{ steps.routerbase.outputs.base-url }}
+  model:
+    description: Default model identifier.
+    value: ${{ steps.routerbase.outputs.model }}
+
+runs:
+  using: composite
+  steps:
+    - id: routerbase
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        base_url="${{ inputs.base-url }}"
+        model="${{ inputs.model }}"
+        api_key="${{ inputs.api-key }}"
+
+        {
+          echo "ROUTERBASE_BASE_URL=$base_url"
+          echo "OPENAI_BASE_URL=$base_url"
+          echo "ROUTERBASE_MODEL=$model"
+        } >> "$GITHUB_ENV"
+
+        if [ -n "$api_key" ]; then
+          echo "::add-mask::$api_key"
+          echo "ROUTERBASE_API_KEY=$api_key" >> "$GITHUB_ENV"
+          if [ "${{ inputs.export-openai-api-key }}" = "true" ]; then
+            echo "OPENAI_API_KEY=$api_key" >> "$GITHUB_ENV"
+          fi
+        fi
+
+        {
+          echo "base-url=$base_url"
+          echo "model=$model"
+        } >> "$GITHUB_OUTPUT"
+
+        echo "RouterBase configured at $base_url"
